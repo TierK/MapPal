@@ -2,54 +2,38 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { RuntimeConfigService } from './runtime-config.service';
 
-export type GoogleMapConstructor = new (
-  element: HTMLElement,
-  options?: Record<string, unknown>
-) => unknown;
-
-export interface GoogleMapsLibrary {
-  Map: GoogleMapConstructor;
-}
-
-export interface GoogleMapsNamespace {
-  Map?: GoogleMapConstructor;
-  importLibrary?: (libraryName: string) => Promise<unknown>;
-}
-
 declare global {
   interface Window {
-    google?: {
-      maps?: GoogleMapsNamespace;
-    };
     [key: `__mapPalMapsInit_${string}`]: (() => void) | undefined;
   }
 }
 
 /**
  * Dynamically injects and caches the Google Maps JavaScript API script
- * using the configured API key (from `environment` or `/config.local.json`).
+ * using the configured API key (from `environment` or `/config.local.json`),
+ * and ensures both `maps` and `marker` libraries are loaded for `@angular/google-maps`.
  */
 @Injectable({ providedIn: 'root' })
 export class GoogleMapsLoaderService {
   private readonly document = inject(DOCUMENT);
   private readonly runtimeConfig = inject(RuntimeConfigService);
 
-  private loadPromise: Promise<GoogleMapConstructor> | null = null;
-  private cachedMapConstructor: GoogleMapConstructor | null = null;
+  private loadPromise: Promise<typeof google.maps.Map> | null = null;
+  private cachedMapConstructor: typeof google.maps.Map | null = null;
 
-  async load(explicitApiKey?: string): Promise<GoogleMapConstructor> {
-    if (this.cachedMapConstructor) {
+  async load(explicitApiKey?: string): Promise<typeof google.maps.Map> {
+    if (this.cachedMapConstructor && this.hasMarkerLibrary()) {
       return this.cachedMapConstructor;
-    }
-
-    const existingGlobalMap = window.google?.maps?.Map;
-    if (existingGlobalMap) {
-      this.cachedMapConstructor = existingGlobalMap;
-      return existingGlobalMap;
     }
 
     if (this.loadPromise) {
       return this.loadPromise;
+    }
+
+    const existingGlobalMap = window.google?.maps?.Map;
+    if (existingGlobalMap && this.hasMarkerLibrary()) {
+      this.cachedMapConstructor = existingGlobalMap;
+      return existingGlobalMap;
     }
 
     const apiKey =
@@ -57,13 +41,13 @@ export class GoogleMapsLoaderService {
         ? explicitApiKey.trim()
         : (await this.runtimeConfig.getConfig()).googleMapsApiKey.trim();
 
-    if (!apiKey) {
+    if (!apiKey && !window.google?.maps) {
       throw new Error(
         'Google Maps API key is not configured. Copy public/config.local.example.json to public/config.local.json and set googleMapsApiKey.'
       );
     }
 
-    this.loadPromise = this.injectAndLoadMapsLibrary(apiKey);
+    this.loadPromise = this.injectAndLoadLibraries(apiKey);
     return this.loadPromise;
   }
 
@@ -74,9 +58,14 @@ export class GoogleMapsLoaderService {
     );
   }
 
-  private injectAndLoadMapsLibrary(apiKey: string): Promise<GoogleMapConstructor> {
-    return new Promise<GoogleMapConstructor>((resolve, reject) => {
-      const callbackName = `__mapPalMapsInit_${Date.now()}_${Math.random().toString(36).slice(2)}` as const;
+  private hasMarkerLibrary(): boolean {
+    return typeof window !== 'undefined' && Boolean(window.google?.maps?.marker?.AdvancedMarkerElement);
+  }
+
+  private injectAndLoadLibraries(apiKey: string): Promise<typeof google.maps.Map> {
+    return new Promise<typeof google.maps.Map>((resolve, reject) => {
+      const callbackName =
+        `__mapPalMapsInit_${Date.now()}_${Math.random().toString(36).slice(2)}` as const;
 
       const cleanupCallback = () => {
         delete window[callbackName];
@@ -85,33 +74,49 @@ export class GoogleMapsLoaderService {
       const resolveFromMapsNamespace = async () => {
         cleanupCallback();
         try {
-          const maps = window.google?.maps;
+          const maps = window.google?.maps as
+            | (typeof google.maps & {
+                Map?: typeof google.maps.Map;
+                marker?: typeof google.maps.marker;
+              })
+            | undefined;
+
           if (!maps) {
             throw new Error('Google Maps namespace did not initialize.');
           }
 
-          if (maps.Map) {
-            this.cachedMapConstructor = maps.Map;
-            resolve(maps.Map);
-            return;
-          }
+          let mapCtor = maps.Map;
 
           if (typeof maps.importLibrary === 'function') {
-            const library = (await maps.importLibrary('maps')) as Partial<GoogleMapsLibrary>;
-            if (library?.Map) {
+            const [mapsLib, markerLib] = await Promise.all([
+              maps.importLibrary('maps') as Promise<Partial<google.maps.MapsLibrary>>,
+              maps.importLibrary('marker') as Promise<Partial<google.maps.MarkerLibrary>>,
+            ]);
+
+            if (!mapCtor && mapsLib?.Map) {
+              mapCtor = mapsLib.Map;
               try {
-                // Populate window.google.maps.Map when extensible for wrappers such as @angular/google-maps.
-                maps.Map = library.Map;
+                maps.Map = mapsLib.Map;
               } catch {
-                // Ignore if Google Maps namespace freezes properties.
+                // Ignore if Google Maps namespace seals properties.
               }
-              this.cachedMapConstructor = library.Map;
-              resolve(library.Map);
-              return;
+            }
+
+            if (!maps.marker && markerLib) {
+              try {
+                maps.marker = markerLib as typeof google.maps.marker;
+              } catch {
+                // Ignore if Google Maps namespace seals properties.
+              }
             }
           }
 
-          throw new Error('Google Maps constructor is unavailable.');
+          if (!mapCtor) {
+            throw new Error('Google Maps constructor is unavailable.');
+          }
+
+          this.cachedMapConstructor = mapCtor;
+          resolve(mapCtor);
         } catch (error) {
           this.loadPromise = null;
           reject(error);

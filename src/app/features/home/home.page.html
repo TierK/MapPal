@@ -1,5 +1,7 @@
 <section class="home-map-section">
-  <div #mapContainer class="map-canvas" [class.hidden]="status() === 'error'"></div>
+  @if (status() === 'ready') {
+    <app-map-view />
+  }
 
   @if (status() === 'loading') {
     <div class="map-overlay" role="status" aria-live="polite">
