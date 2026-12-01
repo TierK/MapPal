@@ -1,0 +1,25 @@
+<section class="home-map-section">
+  <div #mapContainer class="map-canvas" [class.hidden]="status() === 'error'"></div>
+
+  @if (status() === 'loading') {
+    <div class="map-overlay" role="status" aria-live="polite">
+      <mat-spinner diameter="40" />
+      <p>Loading map...</p>
+    </div>
+  }
+
+  @if (status() === 'error') {
+    <div class="map-overlay">
+      <mat-card class="error-card" appearance="outlined">
+        <mat-card-header>
+          <mat-icon mat-card-avatar color="warn" aria-hidden="true">map</mat-icon>
+          <mat-card-title>Map unavailable</mat-card-title>
+          <mat-card-subtitle>Configuration required</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p>{{ errorMessage() }}</p>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  }
+</section>

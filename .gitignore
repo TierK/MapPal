@@ -40,3 +40,8 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Local secrets & runtime configuration
+/public/config.local.json
+src/environments/environment.local.ts
+

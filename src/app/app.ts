@@ -1,38 +1,15 @@
-import { Component, AfterViewInit } from '@angular/core';
-import { CommonModule } from '@angular/common'; 
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-
-declare const google: any;
+import { AppHeaderComponent } from './shared/components/app-header/app-header';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterOutlet], 
+  imports: [RouterOutlet, AppHeaderComponent],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
+  styleUrl: './app.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppComponent implements AfterViewInit {
-  title = 'MapPal';
-
-  ngAfterViewInit(): void {
-    this.initMap();
-  }
-
-  initMap(): void {
-
-    const haifaCoordinates = { lat: 32.7940, lng: 34.9896 };
-
-    const mapOptions = {
-      center: haifaCoordinates,
-      zoom: 12
-    };
-
-    const mapElement = document.getElementById('map');
-    if (mapElement) {
-      const map = new google.maps.Map(mapElement, mapOptions);
-      console.log('Google Map successfully initialized!');
-    } else {
-      console.error('Error: Map element not found.');
-    }
-  }
+export class AppComponent {
+  readonly title = 'MapPal';
 }

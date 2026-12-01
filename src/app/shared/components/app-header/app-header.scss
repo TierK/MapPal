@@ -1,0 +1,31 @@
+.app-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+  z-index: 10;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brand-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.brand-subtitle {
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+@media (max-width: 600px) {
+  .brand-subtitle {
+    display: none;
+  }
+}
