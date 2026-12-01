@@ -8,7 +8,7 @@ describe('GoogleMapsLoaderService', () => {
 
   beforeEach(() => {
     originalGoogle = window.google;
-    delete window.google;
+    Reflect.deleteProperty(window, 'google');
 
     TestBed.configureTestingModule({
       providers: [provideHttpClient()],
@@ -26,16 +26,32 @@ describe('GoogleMapsLoaderService', () => {
     );
   });
 
-  it('should resolve Map constructor via importLibrary when Map is not globally attached', async () => {
+  it('should resolve Map and marker libraries via importLibrary when Map is not globally attached', async () => {
     const MockMap = class {};
+    const MockAdvancedMarker = class {};
+    const importLibrarySpy = jasmine.createSpy('importLibrary').and.callFake((lib: string) => {
+      if (lib === 'maps') {
+        return Promise.resolve({ Map: MockMap });
+      }
+      if (lib === 'marker') {
+        return Promise.resolve({ AdvancedMarkerElement: MockAdvancedMarker });
+      }
+      return Promise.resolve({});
+    });
+
     window.google = {
       maps: {
-        importLibrary: jasmine.createSpy('importLibrary').and.resolveTo({ Map: MockMap }),
-      },
+        importLibrary: importLibrarySpy,
+      } as unknown as typeof google.maps,
     };
 
     const result = await service.load('test-key');
-    expect(result).toBe(MockMap as never);
-    expect(window.google.maps?.Map).toBe(MockMap as never);
+    expect(result).toBe(MockMap as unknown as typeof google.maps.Map);
+    expect(importLibrarySpy).toHaveBeenCalledWith('maps');
+    expect(importLibrarySpy).toHaveBeenCalledWith('marker');
+    expect(window.google.maps.Map).toBe(MockMap as unknown as typeof google.maps.Map);
+    expect(window.google.maps.marker?.AdvancedMarkerElement).toBe(
+      MockAdvancedMarker as unknown as typeof google.maps.marker.AdvancedMarkerElement
+    );
   });
 });

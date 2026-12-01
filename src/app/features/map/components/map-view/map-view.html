@@ -1,0 +1,105 @@
+<div class="map-view-container">
+  <google-map
+    height="100%"
+    width="100%"
+    mapId="DEMO_MAP_ID"
+    [center]="mapService.center()"
+    [zoom]="mapService.zoom()"
+    [mapTypeId]="currentMapTypeId()"
+    [options]="mapOptions"
+    (mapInitialized)="onMapInitialized($event)"
+    (idle)="onMapIdle()"
+    (authFailure)="onAuthFailure()"
+  >
+    @if (mapService.userLocation(); as userPos) {
+      <map-advanced-marker
+        [position]="userPos"
+        title="Your location"
+        [content]="userLocationMarkerContent"
+      />
+    }
+  </google-map>
+
+  <div class="map-top-controls" role="region" aria-label="Map type selector">
+    <mat-button-toggle-group
+      class="map-type-toggle"
+      [value]="mapService.mapTypeId()"
+      (change)="onMapTypeChange($event.value)"
+      aria-label="Select map type"
+    >
+      @for (option of mapTypeOptions; track option.id) {
+        <mat-button-toggle [value]="option.id" [matTooltip]="option.label">
+          <mat-icon aria-hidden="true">{{ option.icon }}</mat-icon>
+          <span class="toggle-label">{{ option.label }}</span>
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </div>
+
+  <div class="map-bottom-right-controls" role="region" aria-label="Map navigation controls">
+    <button
+      mat-mini-fab
+      color="primary"
+      type="button"
+      class="locate-btn"
+      matTooltip="Center on my location"
+      aria-label="Center on my location"
+      [disabled]="mapService.geolocationStatus() === 'locating'"
+      (click)="onLocateMe()"
+    >
+      @if (mapService.geolocationStatus() === 'locating') {
+        <mat-spinner diameter="20" />
+      } @else {
+        <mat-icon aria-hidden="true">
+          {{ mapService.geolocationStatus() === 'located' ? 'my_location' : 'location_searching' }}
+        </mat-icon>
+      }
+    </button>
+
+    <div class="zoom-group" role="group" aria-label="Zoom controls">
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Zoom in"
+        aria-label="Zoom in"
+        [disabled]="!mapService.canZoomIn()"
+        (click)="mapService.zoomIn()"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon>
+      </button>
+      <span class="zoom-level" aria-label="Current zoom level">{{ mapService.zoom() }}</span>
+      <button
+        mat-icon-button
+        type="button"
+        matTooltip="Zoom out"
+        aria-label="Zoom out"
+        [disabled]="!mapService.canZoomOut()"
+        (click)="mapService.zoomOut()"
+      >
+        <mat-icon aria-hidden="true">remove</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  @if (mapService.geolocationError(); as geoError) {
+    <div class="map-banner error-banner" role="alert">
+      <mat-icon aria-hidden="true">location_off</mat-icon>
+      <span>{{ geoError }}</span>
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Dismiss location error"
+        (click)="mapService.clearGeolocationError()"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  }
+
+  @if (mapAuthFailed()) {
+    <div class="map-banner error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span>Google Maps authentication failed. Check your API key and referrer restrictions.</span>
+    </div>
+  }
+</div>

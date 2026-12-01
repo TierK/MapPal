@@ -1,52 +1,38 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
+  OnInit,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import {
-  DEFAULT_MAP_CENTER,
-  DEFAULT_MAP_ZOOM,
-} from '../../core/models/location.model';
 import { GoogleMapsLoaderService } from '../../core/services/google-maps-loader.service';
+import { MapViewComponent } from '../map/components/map-view/map-view';
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [MatCardModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [
+    MapViewComponent,
+    MatCardModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomePageComponent implements AfterViewInit {
+export class HomePageComponent implements OnInit {
   private readonly mapsLoader = inject(GoogleMapsLoaderService);
-  private readonly mapContainer = viewChild<ElementRef<HTMLDivElement>>('mapContainer');
 
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly errorMessage = signal<string>('');
 
-  async ngAfterViewInit(): Promise<void> {
-    const element = this.mapContainer()?.nativeElement;
-    if (!element) {
-      this.status.set('error');
-      this.errorMessage.set('Map container element not found.');
-      return;
-    }
-
+  async ngOnInit(): Promise<void> {
     try {
-      const MapConstructor = await this.mapsLoader.load();
-
-      new MapConstructor(element, {
-        center: DEFAULT_MAP_CENTER,
-        zoom: DEFAULT_MAP_ZOOM,
-      });
-
+      await this.mapsLoader.load();
       this.status.set('ready');
     } catch (error) {
       this.status.set('error');

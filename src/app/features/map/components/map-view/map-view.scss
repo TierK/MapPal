@@ -1,0 +1,105 @@
+:host {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.map-view-container {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  min-height: 400px;
+}
+
+.map-top-controls {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 5;
+  max-width: calc(100% - 5rem);
+}
+
+.map-type-toggle {
+  background-color: var(--mat-sys-surface, #ffffff);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+  border-radius: 999px;
+  overflow: hidden;
+
+  mat-icon {
+    font-size: 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-inline-end: 0.25rem;
+  }
+}
+
+.map-bottom-right-controls {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 1.5rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.zoom-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: var(--mat-sys-surface, #ffffff);
+  color: var(--mat-sys-on-surface, #1f1f1f);
+  border-radius: 1.5rem;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+  padding: 0.125rem;
+}
+
+.zoom-level {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  padding-block: 0.125rem;
+  opacity: 0.75;
+  user-select: none;
+}
+
+.map-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(92vw, 480px);
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 22%);
+  font-size: 0.875rem;
+}
+
+.error-banner {
+  background-color: var(--mat-sys-error-container, #fdecea);
+  color: var(--mat-sys-on-error-container, #8c1d18);
+}
+
+:host ::ng-deep .mappal-user-location-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #1a73e8;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 4px rgb(26 115 232 / 28%), 0 2px 6px rgb(0 0 0 / 30%);
+}
+
+@media (max-width: 600px) {
+  .toggle-label {
+    display: none;
+  }
+
+  .map-type-toggle mat-icon {
+    margin-inline-end: 0;
+  }
+}

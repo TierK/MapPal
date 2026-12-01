@@ -11,15 +11,6 @@
   min-height: 400px;
 }
 
-.map-canvas {
-  height: 100%;
-  width: 100%;
-
-  &.hidden {
-    visibility: hidden;
-  }
-}
-
 .map-overlay {
   position: absolute;
   inset: 0;
